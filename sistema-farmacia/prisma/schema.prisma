@@ -1,0 +1,62 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model cash_closings {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cashier_id   String?   @db.Uuid
+  closing_date DateTime? @default(dbgenerated("CURRENT_DATE")) @db.Date
+  vef_cash     Decimal?  @default(0) @db.Decimal(18, 2)
+  vef_debit    Decimal?  @default(0) @db.Decimal(18, 2)
+  vef_transfer Decimal?  @default(0) @db.Decimal(18, 2)
+  vef_credit   Decimal?  @default(0) @db.Decimal(18, 2)
+  cop_cash     Decimal?  @default(0) @db.Decimal(18, 2)
+  cop_transfer Decimal?  @default(0) @db.Decimal(18, 2)
+  usd_cash     Decimal?  @default(0) @db.Decimal(18, 2)
+  usd_zelle    Decimal?  @default(0) @db.Decimal(18, 2)
+  vef_subtotal Decimal?  @default(dbgenerated("(((vef_cash + vef_debit) + vef_transfer) + vef_credit)")) @db.Decimal(18, 2)
+  cop_subtotal Decimal?  @default(dbgenerated("(cop_cash + cop_transfer)")) @db.Decimal(18, 2)
+  usd_subtotal       Decimal?  @default(dbgenerated("(usd_cash + usd_zelle)")) @db.Decimal(18, 2)
+  
+  // Columnas para conciliación (Teórico / Sistema)
+  vef_cash_system     Decimal?  @default(0) @db.Decimal(18, 2)
+  vef_debit_system    Decimal?  @default(0) @db.Decimal(18, 2)
+  vef_transfer_system Decimal?  @default(0) @db.Decimal(18, 2)
+  vef_credit_system   Decimal?  @default(0) @db.Decimal(18, 2)
+  cop_cash_system     Decimal?  @default(0) @db.Decimal(18, 2)
+  cop_transfer_system Decimal?  @default(0) @db.Decimal(18, 2)
+  usd_cash_system     Decimal?  @default(0) @db.Decimal(18, 2)
+  usd_zelle_system    Decimal?  @default(0) @db.Decimal(18, 2)
+  
+  reconciliation_status String? @default("pending") // pending, balanced, short, over
+  reconciliation_notes  String? 
+
+  status       String?   @default("pending")
+  created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  profiles     profiles? @relation(fields: [cashier_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model cash_movements {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type        String
+  currency    String
+  amount      Decimal   @db.Decimal(18, 2)
+  description String?
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model profiles {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  full_name     String
+  role          String          @default("auxiliar")
+  created_at    DateTime?       @default(now()) @db.Timestamptz(6)
+  cash_closings cash_closings[]
+}
